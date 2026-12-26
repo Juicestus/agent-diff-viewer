@@ -25,8 +25,13 @@ export class Activity {
         );
     }
 
-    get isBusy(): boolean {
+    get isEditing(): boolean {
         return Date.now() - this.lastInput < BUSY_MS;
+    }
+
+    // Prevents letters typed to the agent from landing in the code
+    get mayBeTypingToAgent(): boolean {
+        return vscode.window.state.focused && this.isAgentTerminalActive;
     }
 
     // Prevents our own diff from counting as user input
@@ -39,8 +44,11 @@ export class Activity {
         }
     }
 
-    // Opening a diff takes the cursor, even from a prompt being typed
     returnToAgent(): void {
-        if (this.agentTerminal && this.agentTerminal === vscode.window.activeTerminal) this.agentTerminal.show();
+        if (this.isAgentTerminalActive) this.agentTerminal?.show();
+    }
+
+    private get isAgentTerminalActive(): boolean {
+        return this.agentTerminal !== undefined && this.agentTerminal === vscode.window.activeTerminal;
     }
 }

@@ -10,10 +10,17 @@ Claude Code only, git projects only.
 
 Switched from the status bar or command palette.
 
-- **Active:** the diff opens by itself when a prompt that changed files finishes. If it's already open, it updates in place
+- **Active:** the viewer opens, in the view last used, by itself when a prompt that changed files finishes. If it's already open, it stays in the same view and place
 - **Inactive:** nothing opens by itself, but changes are still recorded and the shortcuts still work
 
-Hiding the diff lasts until the next prompt that changes files. It should open without taking the cursor from the current file (to test).
+Hiding the viewer lasts until the next prompt that changes files.
+
+It shows "Changes ready" in the status bar instead of opening when:
+
+- You typed or clicked in a file in the last 5 seconds
+- The overview is next, VS Code is in front and Claude Code is running in its active terminal. Opening the overview always takes the cursor, so letters typed to Claude could land in the code
+
+File by file opens without taking the cursor. Typing in the Claude Code panel can't be detected, so letters could still land in the code there when the overview opens.
 
 ### Shortcuts
 
@@ -21,16 +28,28 @@ Hiding the diff lasts until the next prompt that changes files. It should open w
 
 | Shortcut | Action |
 |---|---|
-| `Cmd+'` | Show or hide everything since the last clear |
-| `Option+'` | Show or hide the last prompt only |
-| `Cmd+Shift+'` | Jump to the list of changed files |
+| `Cmd+Shift+'` | Show or hide the viewer |
+| `Cmd+'` | Switch between overview and file by file, or open the viewer |
+| `Option+'` | Switch between the last prompt and everything since the last clear. Opens the last prompt if hidden |
 | `Cmd+8` | Clear, meaning everything is reviewed |
 | `Cmd+Shift+8` | Undo the last clear |
 | `Option+8` | Mark the current file as reviewed (later) |
 
-### Diff
+### Views
 
-- One diff view across all changed files, plus a sidebar list to jump between them
+- **Overview:** every changed file in one scrolling diff. VS Code always hides unchanged lines here. New files wait in the status bar until the prompt finishes or you click
+- **File by file:** one whole file at a time, picked from the sidebar list. New files appear in the list
+
+Both views:
+
+- Show edits live
+- Keep the same file and place when switching
+- Show the same changes as the sidebar list
+
+Leaving file by file brings back the previous sidebar. VS Code only reveals which one was open to shortcuts, and only the built-in ones are covered. Otherwise it goes back to the last known one, starting with Explorer.
+
+### Changes
+
 - Changes keep adding up across prompts until cleared
 - Hiding doesn't clear
 - Your own edits after the first snapshot are included
@@ -45,7 +64,7 @@ Hiding the diff lasts until the next prompt that changes files. It should open w
 
 A prompt with background agents ends when they finish.
 
-The recorder is a Go program in `recorder/`. It owns all the snapshot logic, and the extension will call it. Claude Code runs it for each hook, so nothing stays running. If it fails, it writes to `~/.agent-diff-viewer/error.log` and never blocks the agent.
+The recorder is a Go program in `recorder/`. It owns all the snapshot logic, and the extension calls it. Claude Code runs it for each hook, so nothing stays running. If it fails, it writes to `~/.agent-diff-viewer/error.log` and never blocks the agent.
 
 ## Development
 
@@ -59,9 +78,10 @@ The recorder is a Go program in `recorder/`. It owns all the snapshot logic, and
 
 - [x] Recorder
 - [x] Show and hide the diff
-- [ ] Active, inactive and opening automatically
-- [ ] Clear, undo clear and last prompt only
-- [ ] File list
+- [x] Active, inactive and opening automatically
+- [x] Clear, undo clear and last prompt only
+- [x] File list
+- [x] Overview and file by file
 - [ ] Setup command and packaging
 
 ## Source control
@@ -72,6 +92,7 @@ Snapshots use git's format but are stored in a separate folder outside the proje
 
 ## Later
 
+- Command to show the last N prompts. It asks for a number, and `Option+'` goes back to everything since the last clear. The recorder needs to keep a short history of prompts
 - Delete old snapshots
 - Mark one file as reviewed
 - Tell the agent when you edit its changes

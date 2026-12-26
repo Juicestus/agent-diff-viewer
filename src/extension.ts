@@ -1,42 +1,54 @@
 import * as path from "node:path";
 import * as vscode from "vscode";
+import { ActionQueue } from "./actionQueue";
 import { Activity } from "./activity";
-import { registerSnapshots } from "./diffView";
 import { FileList } from "./fileList";
 import { ChangedFile, Recorder } from "./recorder";
 import { Reviewer } from "./reviewer";
+import { registerSnapshots } from "./snapshots";
 import { StatusBar } from "./statusBar";
+import { Viewer } from "./viewer";
 
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
     const folder = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
     if (!folder) return;
 
     const recorder = new Recorder(context.asAbsolutePath("bin/recorder"), folder);
-    const files = new FileList();
+    const list = new FileList();
     const status = new StatusBar();
     const activity = new Activity();
-    const reviewer = new Reviewer(recorder, files, status, activity, context.workspaceState);
+    const viewer = new Viewer(list, context.workspaceState);
+    const reviewer = new Reviewer(recorder, viewer, list, status, activity, context.workspaceState);
+
+    const queue = new ActionQueue();
+    const command = <T extends unknown[]>(name: string, action: (...args: T) => Promise<void>) =>
+        vscode.commands.registerCommand(`agentDiff.${name}`, (...args: T) => queue.run(() => action(...args)));
 
     context.subscriptions.push(
+        list,
         status,
         activity.register(),
-        reviewer.register(),
+        viewer.register(),
         registerSnapshots(recorder),
-        vscode.window.registerTreeDataProvider("agentDiff.files", files),
-        vscode.commands.registerCommand("agentDiff.toggle", () => reviewer.toggle()),
-        vscode.commands.registerCommand("agentDiff.toggleLastPrompt", () => reviewer.toggleLastPrompt()),
-        vscode.commands.registerCommand("agentDiff.clear", () => reviewer.clear()),
-        vscode.commands.registerCommand("agentDiff.undoClear", () => reviewer.undoClear()),
-        vscode.commands.registerCommand("agentDiff.toggleActive", () => reviewer.toggleActive()),
-        vscode.commands.registerCommand("agentDiff.showAll", () => reviewer.showAll()),
-        vscode.commands.registerCommand("agentDiff.openFile", (file: ChangedFile) => reviewer.openFile(file)),
+        command("toggle", (sidebar?: string) => reviewer.toggle(sidebar)),
+        command("switchView", (sidebar?: string) => reviewer.switchView(sidebar)),
+        command("switchScope", () => reviewer.switchScope()),
+        command("show", () => reviewer.show()),
+        command("openFile", (file: ChangedFile) => reviewer.openFile(file)),
+        command("clear", () => reviewer.clear()),
+        command("undoClear", () => reviewer.undoClear()),
+        command("toggleActive", () => reviewer.toggleActive()),
     );
 
-    const { root, storeDir } = await reviewer.start();
+    const changes = await queue.run(() => reviewer.start()).catch((error) => console.error(error));
+    if (!changes) return status.say("Agent Diff needs a git project");
+
+    const { root, storeDir } = changes;
+    const refreshSoon = () => queue.runSoon(() => reviewer.refresh());
     context.subscriptions.push(
-        watch(storeDir, "state.json", () => reviewer.refreshSoon()),
+        watch(storeDir, "state.json", refreshSoon),
         watch(root, "**/*", (file) => {
-            if (!isInGitFolder(root, file)) reviewer.refreshSoon();
+            if (!isInGitFolder(root, file)) refreshSoon();
         }),
     );
 }

@@ -8,7 +8,7 @@ export class StatusBar implements vscode.Disposable {
 
     constructor() {
         this.mode.command = "agentDiff.toggleActive";
-        this.waiting.command = "agentDiff.showAll";
+        this.waiting.command = "agentDiff.show";
         this.waiting.backgroundColor = new vscode.ThemeColor("statusBarItem.warningBackground");
     }
 

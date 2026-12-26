@@ -16,12 +16,17 @@
     "commands": [
       {
         "command": "agentDiff.toggle",
-        "title": "Show or Hide All Changes",
+        "title": "Show or Hide Changes",
         "category": "Agent Diff"
       },
       {
-        "command": "agentDiff.toggleLastPrompt",
-        "title": "Show or Hide Last Prompt",
+        "command": "agentDiff.switchView",
+        "title": "Switch Between Overview and File by File",
+        "category": "Agent Diff"
+      },
+      {
+        "command": "agentDiff.switchScope",
+        "title": "Switch Between Last Prompt and Everything Since Clear",
         "category": "Agent Diff"
       },
       {
@@ -43,18 +48,102 @@
     "keybindings": [
       {
         "command": "agentDiff.toggle",
+        "key": "ctrl+shift+'",
+        "mac": "cmd+shift+'"
+      },
+      {
+        "command": "agentDiff.toggle",
+        "key": "ctrl+shift+'",
+        "mac": "cmd+shift+'",
+        "when": "sideBarVisible && activeViewlet == 'workbench.view.explorer'",
+        "args": "workbench.view.explorer"
+      },
+      {
+        "command": "agentDiff.toggle",
+        "key": "ctrl+shift+'",
+        "mac": "cmd+shift+'",
+        "when": "sideBarVisible && activeViewlet == 'workbench.view.search'",
+        "args": "workbench.view.search"
+      },
+      {
+        "command": "agentDiff.toggle",
+        "key": "ctrl+shift+'",
+        "mac": "cmd+shift+'",
+        "when": "sideBarVisible && activeViewlet == 'workbench.view.scm'",
+        "args": "workbench.view.scm"
+      },
+      {
+        "command": "agentDiff.toggle",
+        "key": "ctrl+shift+'",
+        "mac": "cmd+shift+'",
+        "when": "sideBarVisible && activeViewlet == 'workbench.view.debug'",
+        "args": "workbench.view.debug"
+      },
+      {
+        "command": "agentDiff.toggle",
+        "key": "ctrl+shift+'",
+        "mac": "cmd+shift+'",
+        "when": "sideBarVisible && activeViewlet == 'workbench.view.extensions'",
+        "args": "workbench.view.extensions"
+      },
+      {
+        "command": "agentDiff.toggle",
+        "key": "ctrl+shift+'",
+        "mac": "cmd+shift+'",
+        "when": "!sideBarVisible",
+        "args": "workbench.action.closeSidebar"
+      },
+      {
+        "command": "agentDiff.switchView",
         "key": "ctrl+'",
         "mac": "cmd+'"
       },
       {
-        "command": "agentDiff.toggleLastPrompt",
-        "key": "alt+'",
-        "mac": "alt+'"
+        "command": "agentDiff.switchView",
+        "key": "ctrl+'",
+        "mac": "cmd+'",
+        "when": "sideBarVisible && activeViewlet == 'workbench.view.explorer'",
+        "args": "workbench.view.explorer"
       },
       {
-        "command": "agentDiff.files.focus",
-        "key": "ctrl+shift+'",
-        "mac": "cmd+shift+'"
+        "command": "agentDiff.switchView",
+        "key": "ctrl+'",
+        "mac": "cmd+'",
+        "when": "sideBarVisible && activeViewlet == 'workbench.view.search'",
+        "args": "workbench.view.search"
+      },
+      {
+        "command": "agentDiff.switchView",
+        "key": "ctrl+'",
+        "mac": "cmd+'",
+        "when": "sideBarVisible && activeViewlet == 'workbench.view.scm'",
+        "args": "workbench.view.scm"
+      },
+      {
+        "command": "agentDiff.switchView",
+        "key": "ctrl+'",
+        "mac": "cmd+'",
+        "when": "sideBarVisible && activeViewlet == 'workbench.view.debug'",
+        "args": "workbench.view.debug"
+      },
+      {
+        "command": "agentDiff.switchView",
+        "key": "ctrl+'",
+        "mac": "cmd+'",
+        "when": "sideBarVisible && activeViewlet == 'workbench.view.extensions'",
+        "args": "workbench.view.extensions"
+      },
+      {
+        "command": "agentDiff.switchView",
+        "key": "ctrl+'",
+        "mac": "cmd+'",
+        "when": "!sideBarVisible",
+        "args": "workbench.action.closeSidebar"
+      },
+      {
+        "command": "agentDiff.switchScope",
+        "key": "alt+'",
+        "mac": "alt+'"
       },
       {
         "command": "agentDiff.clear",
