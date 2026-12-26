@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 )
 
 var recorderPath string
@@ -19,7 +20,7 @@ func TestMain(m *testing.M) {
 	if err != nil {
 		panic(err)
 	}
-	recorderPath = filepath.Join(folder, "recorder")
+	recorderPath = filepath.Join(folder, "recorder.exe") // needed on Windows
 	if output, err := exec.Command("go", "build", "-o", recorderPath, ".").CombinedOutput(); err != nil {
 		panic(string(output))
 	}
@@ -36,6 +37,7 @@ type testProject struct {
 
 func newTestProject(t *testing.T) testProject {
 	p := testProject{t, t.TempDir(), t.TempDir()}
+	p.command("setup", "on-all")
 	p.git("init", "-q")
 	p.write("a.txt", "original")
 	p.write("b.txt", "original")
@@ -59,12 +61,30 @@ func (p testProject) write(name, text string) {
 	}
 }
 
+// Runs the recorder the way the extension does
+func (p testProject) command(args ...string) []byte {
+	p.Helper()
+	command := exec.Command(recorderPath, args...)
+	command.Env = append(os.Environ(), "AGENT_DIFF_HOME="+p.home)
+	output, err := command.Output()
+	if err != nil {
+		p.Fatal(err)
+	}
+	return output
+}
+
 // Runs the recorder the way Claude Code does
 func (p testProject) hook(event, prompt string, tasks ...BackgroundTask) {
 	p.Helper()
+	p.hookFrom("", event, prompt, tasks...)
+}
+
+// Sets the folder the session started in
+func (p testProject) hookFrom(start, event, prompt string, tasks ...BackgroundTask) {
+	p.Helper()
 	input, _ := json.Marshal(HookInput{event, "session", prompt, p.root, tasks})
 	command := exec.Command(recorderPath)
-	command.Env = append(os.Environ(), "AGENT_DIFF_HOME="+p.home, "CLAUDE_PROJECT_DIR=")
+	command.Env = append(os.Environ(), "AGENT_DIFF_HOME="+p.home, "CLAUDE_PROJECT_DIR="+start)
 	command.Stdin = strings.NewReader(string(input))
 
 	if output, err := command.CombinedOutput(); err != nil || len(output) > 0 {
@@ -267,14 +287,8 @@ func TestClear(t *testing.T) {
 	p := newTestProject(t)
 	run := func(command string) Changes {
 		t.Helper()
-		process := exec.Command(recorderPath, command, p.root)
-		process.Env = append(os.Environ(), "AGENT_DIFF_HOME="+p.home)
-		output, err := process.Output()
-		if err != nil {
-			t.Fatal(err)
-		}
 		var changes Changes
-		json.Unmarshal(output, &changes)
+		json.Unmarshal(p.command(command, p.root), &changes)
 		return changes
 	}
 	expect := func(changes Changes, want ...string) {
@@ -308,4 +322,114 @@ func TestClear(t *testing.T) {
 	expect(run("changes"), "A c.txt")
 	run("undo")
 	expect(run("changes"), "M a.txt", "M b.txt", "A c.txt")
+}
+
+// Records only the projects the user chose, and forgets one that's turned off.
+func TestSetup(t *testing.T) {
+	p := newTestProject(t)
+	expectRecording := func(prompt string, want bool) {
+		t.Helper()
+		p.hook("PreToolUse", prompt)
+		p.write("a.txt", prompt)
+		p.hook("Stop", prompt)
+		state, _ := p.load()
+		if got := state.Last != nil && state.Last.ID == prompt; got != want {
+			t.Errorf("prompt %s: got recorded %v, want %v", prompt, got, want)
+		}
+	}
+	expectRecording("all projects", true)
+
+	p.command("setup", "off", p.root)
+	expectRecording("turned off", false)
+	if state, snapshots := p.load(); state.Baseline != "" || state.Last != nil || len(p.stored(snapshots)) > 0 {
+		t.Error("old changes are still there")
+	}
+
+	p.command("setup", "on", p.root)
+	expectRecording("turned on", true)
+
+	p.command("setup", "reset")
+	expectRecording("removed", false)
+
+	other := newTestProject(t)
+	p.command("setup", "only", other.root)
+	expectRecording("another project", false)
+	p.command("setup", "only", p.root)
+	expectRecording("this project", true)
+}
+
+// Deletes only old snapshots that can't be shown anymore.
+func TestClean(t *testing.T) {
+	p := newTestProject(t)
+	var ended []TreeID
+	for _, prompt := range []string{"1", "2", "3"} {
+		p.hook("PreToolUse", prompt)
+		p.write("a.txt", "edit "+prompt)
+		p.hook("Stop", prompt)
+		state, _ := p.load()
+		ended = append(ended, state.Last.After)
+		p.command("clear", p.root)
+	}
+	p.hook("PreToolUse", "running")
+	state, snapshots := p.load()
+	before := p.stored(snapshots)
+
+	if err := snapshots.Clean(state.snapshots(), cleanMinAge); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(p.stored(snapshots), before) {
+		t.Error("deleted a recent snapshot")
+	}
+
+	// Makes everything old and due for cleaning
+	old := time.Now().Add(-2 * cleanMinAge)
+	for _, path := range before {
+		if err := os.Chtimes(path, old, old); err != nil {
+			t.Fatal(err)
+		}
+	}
+	store := Store{filepath.Dir(snapshots.objects)}
+	if err := store.Update(func(state *State) error { state.Cleaned = time.Time{}; return nil }); err != nil {
+		t.Fatal(err)
+	}
+	p.write("a.txt", "edit 4")
+	p.hook("Stop", "running")
+
+	if _, err := snapshots.ReadFile(ended[0], "a.txt"); err == nil {
+		t.Error("kept the first snapshot")
+	}
+	p.expectLastChanges("a.txt")
+	state, _ = p.load()
+	for _, tree := range state.snapshots() {
+		if _, err := snapshots.git("archive", string(tree)); err != nil {
+			t.Error(err)
+		}
+	}
+}
+
+func (p testProject) stored(snapshots Snapshots) []string {
+	p.Helper()
+	files, err := filepath.Glob(filepath.Join(snapshots.objects, "??", "*"))
+	if err != nil {
+		p.Fatal(err)
+	}
+	return files
+}
+
+// Records a session that started in another project, or in a deleted folder.
+func TestMovedSession(t *testing.T) {
+	p := newTestProject(t)
+	other := newTestProject(t)
+	p.command("setup", "reset")
+	p.command("setup", "only", p.root)
+
+	for _, start := range []string{other.root, filepath.Join(other.root, "deleted")} {
+		p.hookFrom(start, "PreToolUse", start)
+		p.write("a.txt", start)
+		p.hookFrom(start, "Stop", start)
+		if state, _ := p.load(); state.Last == nil || state.Last.ID != start {
+			t.Errorf("didn't record a session started in %s", start)
+		}
+	}
+	p.expectLastChanges("a.txt")
 }

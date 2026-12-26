@@ -7,12 +7,23 @@ export class StatusBar implements vscode.Disposable {
     private readonly waiting = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left);
 
     constructor() {
-        this.mode.command = "agentDiff.toggleActive";
         this.waiting.command = "agentDiff.show";
         this.waiting.backgroundColor = new vscode.ThemeColor("statusBarItem.warningBackground");
     }
 
+    showSetup(isInstalled: boolean): void {
+        this.mode.command = "agentDiff.setUp";
+        this.mode.text = `$(circle-slash) Agent Diff: ${isInstalled ? "off" : "not set up"}`;
+        this.mode.tooltip = "Click to choose which projects to record";
+        this.mode.show();
+    }
+
+    hide(): void {
+        this.mode.hide();
+    }
+
     update(isActive: boolean, fileCount: number): void {
+        this.mode.command = "agentDiff.toggleActive";
         this.mode.text = `${isActive ? "$(eye)" : "$(eye-closed)"} Agent Diff${fileCount ? ` ${fileCount}` : ""}`;
         this.mode.tooltip = isActive
             ? "Active: opens when a prompt finishes. Click to turn off."

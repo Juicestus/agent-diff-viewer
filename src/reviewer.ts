@@ -29,6 +29,13 @@ export class Reviewer {
         return changes;
     }
 
+    async stop(): Promise<void> {
+        this.scope = "sinceClear";
+        await this.viewer.hide();
+        this.list.clear();
+        this.status.hideWaiting();
+    }
+
     async toggle(sidebar?: string): Promise<void> {
         if (this.viewer.isOpen) {
             await this.hide();

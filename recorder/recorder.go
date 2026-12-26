@@ -1,6 +1,9 @@
 package main
 
-import "slices"
+import (
+	"slices"
+	"time"
+)
 
 // Holds the captured input payload from the hook call
 type HookInput struct {
@@ -49,7 +52,7 @@ func (r Recorder) EndPrompt(input HookInput) error {
 		return nil
 	}
 
-	return r.store.Update(func(state *State) error {
+	err = r.store.Update(func(state *State) error {
 		if input.hasBackgroundAgents() {
 			state.waitForAgents(input.Session)
 			return nil
@@ -60,6 +63,21 @@ func (r Recorder) EndPrompt(input HookInput) error {
 		}
 		state.finishPrompt(input.Session, tree)
 		return nil
+	})
+	if err != nil || time.Since(state.Cleaned) < cleanInterval {
+		return err
+	}
+	return r.clean()
+}
+
+func (r Recorder) clean() error {
+	snapshots, err := OpenSnapshots(r.store, r.project)
+	if err != nil {
+		return err
+	}
+	return r.store.Update(func(state *State) error {
+		state.Cleaned = time.Now()
+		return snapshots.Clean(state.snapshots(), cleanMinAge)
 	})
 }
 

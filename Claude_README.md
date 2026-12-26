@@ -6,6 +6,21 @@ VS Code extension that shows everything a coding agent changed since you last re
 
 Claude Code only, git projects only.
 
+### Setup
+
+Hooks go in the user's global Claude Code settings, never in a project. The recorder keeps its own list of projects to record in `~/.agent-diff-viewer/config.json`, and stops right away in any other project.
+
+| Command | Action |
+|---|---|
+| Set Up for All Projects | Add the hooks and record every git project |
+| Set Up for This Project | Add the hooks if needed and record only the chosen projects |
+| Turn Off for This Project | Stop recording this project, even if all projects are on. Marks its current changes as reviewed and deletes its snapshots |
+| Remove Setup | Take out the hooks and forget the chosen projects. Saved snapshots stay |
+
+- If a project isn't being recorded, the status bar says so, and clicking it or using a shortcut offers to set it up
+- The hooks run a copy of the recorder in `~/.agent-diff-viewer/bin`, since the extension's folder changes with each update. The extension keeps the copy up to date
+- Only the first folder in a VS Code window is used
+
 ### Active and inactive
 
 Switched from the status bar or command palette.
@@ -68,11 +83,20 @@ The recorder is a Go program in `recorder/`. It owns all the snapshot logic, and
 
 ## Development
 
-- `npm run build:recorder` builds `bin/recorder`, which the hooks run
+- `npm run build:recorder` builds `bin/recorder`, which setup copies for the hooks
 - `npm run build` builds everything
 - `npm test` runs the recorder tests
+- `npm run package` builds one installable file per platform into `dist`
 - `F5` in VS Code opens `agent-test-edits` with the extension loaded
-- Live testing happens in `~/Projects/agent-test-edits`, the only place the hooks are registered for now
+- Live testing happens in `~/Projects/agent-test-edits`, after running Set Up for This Project there
+
+### Releasing
+
+1. Update the version in `package.json`, then run `npm install --package-lock-only`
+2. Commit and push, and wait for the tests to pass on Mac, Linux and Windows
+3. Push a tag with the same version, such as `v0.1.0`
+
+GitHub builds the packages and creates the release. Install one with `code --install-extension <file>`.
 
 ## Roadmap
 
@@ -82,7 +106,12 @@ The recorder is a Go program in `recorder/`. It owns all the snapshot logic, and
 - [x] Clear, undo clear and last prompt only
 - [x] File list
 - [x] Overview and file by file
-- [ ] Setup command and packaging
+- [x] Setup commands
+- [x] Delete old snapshots
+- [x] Packaging
+- [ ] First GitHub release
+- [ ] Last N prompts and other later features
+- [ ] Publish to the VS Code store
 
 ## Source control
 
@@ -90,10 +119,13 @@ The extension never writes to the project or its `.git` folder. No commits, stag
 
 Snapshots use git's format but are stored in a separate folder outside the project, with their own index. Files in `.gitignore` are skipped.
 
+Once a day, when a prompt ends, the recorder deletes the project's snapshots that can't be shown anymore. It keeps the ones for the current diff, undo clear, the last prompt and running prompts, plus anything from the last hour.
+
 ## Later
 
+- Delete leftover data for projects that no longer exist or aren't used anymore
 - Command to show the last N prompts. It asks for a number, and `Option+'` goes back to everything since the last clear. The recorder needs to keep a short history of prompts
-- Delete old snapshots
+- Forget prompts that never finished because Claude Code was closed
 - Mark one file as reviewed
 - Tell the agent when you edit its changes
 - Other agents

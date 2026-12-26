@@ -1,10 +1,10 @@
 package main
 
 import (
-	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"time"
@@ -45,14 +45,35 @@ func recordHook(home string) error {
 		return fmt.Errorf("invalid hook input: %w", err)
 	}
 
-	project, err := FindProject(cmp.Or(os.Getenv("CLAUDE_PROJECT_DIR"), input.Folder))
-	if errors.Is(err, ErrNoProject) {
-		return nil
-	}
+	config, err := readConfig(home)
 	if err != nil {
 		return err
 	}
 
+	// Checks both folders, since a session can move after it starts
+	var problems []error
+	recorded := map[Project]bool{}
+	for _, folder := range []string{input.Folder, os.Getenv("CLAUDE_PROJECT_DIR")} {
+		if folder == "" {
+			continue
+		}
+		project, err := FindProject(folder)
+		if errors.Is(err, ErrNoProject) || errors.Is(err, fs.ErrNotExist) {
+			continue
+		}
+		if err != nil {
+			problems = append(problems, err)
+			continue
+		}
+		if config.isOn(project) && !recorded[project] {
+			recorded[project] = true
+			problems = append(problems, recordProject(home, project, input))
+		}
+	}
+	return errors.Join(problems...)
+}
+
+func recordProject(home string, project Project, input HookInput) error {
 	store, err := OpenStore(home, project)
 	if err != nil {
 		return err

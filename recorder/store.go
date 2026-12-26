@@ -1,10 +1,6 @@
 package main
 
 import (
-	"encoding/json"
-	"errors"
-	"fmt"
-	"io/fs"
 	"os"
 	"path/filepath"
 
@@ -22,20 +18,9 @@ func OpenStore(home string, project Project) (Store, error) {
 
 // Returns an empty state for a new project.
 func (s Store) Read() (State, error) {
-	state := State{Running: map[string]RunningPrompt{}}
-
-	data, err := os.ReadFile(s.statePath())
-	if errors.Is(err, fs.ErrNotExist) {
-		return state, nil
-	}
-	if err != nil {
-		return state, err
-	}
-
-	if err := json.Unmarshal(data, &state); err != nil {
-		return state, fmt.Errorf("invalid state in %s: %w", s.statePath(), err)
-	}
-	return state, nil
+	state := newState()
+	err := readJSON(s.statePath(), &state)
+	return state, err
 }
 
 // Locked update
@@ -53,21 +38,7 @@ func (s Store) Update(change func(*State) error) error {
 	if err := change(&state); err != nil {
 		return err
 	}
-	return s.write(state)
-}
-
-func (s Store) write(state State) error {
-	data, err := json.MarshalIndent(state, "", "  ")
-	if err != nil {
-		return err
-	}
-
-	// Prevents readers from seeing a partially written file
-	temp := s.statePath() + ".tmp"
-	if err := os.WriteFile(temp, data, 0o600); err != nil {
-		return err
-	}
-	return os.Rename(temp, s.statePath())
+	return writeJSON(s.statePath(), state)
 }
 
 func (s Store) statePath() string {

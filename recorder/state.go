@@ -1,5 +1,10 @@
 package main
 
+import (
+	"slices"
+	"time"
+)
+
 type TreeID string
 
 type State struct {
@@ -7,6 +12,7 @@ type State struct {
 	Previous TreeID                   `json:"previous"` // baseline before the last clear
 	Running  map[string]RunningPrompt `json:"running"`  // by session
 	Last     *FinishedPrompt          `json:"last"`     // latest prompt that changed files
+	Cleaned  time.Time                `json:"cleaned"`  // when old snapshots were last deleted
 }
 
 type RunningPrompt struct {
@@ -20,6 +26,10 @@ type FinishedPrompt struct {
 	Session string `json:"session"`
 	Before  TreeID `json:"before"`
 	After   TreeID `json:"after"`
+}
+
+func newState() State {
+	return State{Running: map[string]RunningPrompt{}}
 }
 
 func (s *State) isRecording(input HookInput) bool {
@@ -87,4 +97,16 @@ func (s State) lastPromptStart() TreeID {
 		return ""
 	}
 	return s.Last.Before
+}
+
+// Lists every snapshot that can still be shown
+func (s State) snapshots() []TreeID {
+	trees := []TreeID{s.Baseline, s.Previous}
+	for _, prompt := range s.Running {
+		trees = append(trees, prompt.Before)
+	}
+	if s.Last != nil {
+		trees = append(trees, s.Last.Before, s.Last.After)
+	}
+	return slices.DeleteFunc(trees, func(tree TreeID) bool { return tree == "" })
 }

@@ -16,34 +16,53 @@ export interface Changes {
     lastPrompt: string; // differs each time a prompt finishes with changes
 }
 
+export interface SetupStatus {
+    home: string;
+    root: string; // empty outside a git project
+    all: boolean;
+    on: boolean;
+}
+
 export class Recorder {
     constructor(
-        private readonly program: string,
+        readonly program: string,
         private readonly folder: string,
     ) {}
 
     async changes(): Promise<Changes> {
-        return JSON.parse(await this.run("changes"));
+        return JSON.parse(await this.run("changes", this.folder));
     }
 
     async lastPromptChanges(): Promise<Changes> {
-        return JSON.parse(await this.run("last"));
+        return JSON.parse(await this.run("last", this.folder));
     }
 
     async clear(): Promise<void> {
-        await this.run("clear");
+        await this.run("clear", this.folder);
     }
 
     async undoClear(): Promise<void> {
-        await this.run("undo");
+        await this.run("undo", this.folder);
     }
 
     show(snapshot: string, file: string): Promise<string> {
-        return this.run("show", snapshot, file);
+        return this.run("show", this.folder, snapshot, file);
     }
 
-    private async run(command: string, ...args: string[]): Promise<string> {
-        const { stdout } = await run(this.program, [command, this.folder, ...args], { maxBuffer: Infinity });
+    async setupStatus(): Promise<SetupStatus> {
+        return JSON.parse(await this.run("setup", "status", this.folder));
+    }
+
+    async setupProject(choice: "on" | "only" | "off"): Promise<void> {
+        await this.run("setup", choice, this.folder);
+    }
+
+    async setup(choice: "on-all" | "reset"): Promise<void> {
+        await this.run("setup", choice);
+    }
+
+    private async run(...args: string[]): Promise<string> {
+        const { stdout } = await run(this.program, args, { maxBuffer: Infinity });
         return stdout;
     }
 }

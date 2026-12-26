@@ -17,6 +17,12 @@ export class FileList implements vscode.TreeDataProvider<ChangedFile>, vscode.Di
         this.updated.fire();
     }
 
+    clear(): void {
+        this.changes = undefined;
+        this.tree.description = undefined;
+        this.updated.fire();
+    }
+
     // Opens the sidebar without taking the cursor
     async select(file: string, previousSidebar?: string): Promise<void> {
         const item = this.changes?.files.find(({ path }) => path === file);

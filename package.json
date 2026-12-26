@@ -2,8 +2,8 @@
   "name": "agent-diff-viewer",
   "displayName": "Agent Diff Viewer",
   "description": "Shows everything a coding agent changed since you last reviewed, as one diff",
-  "version": "0.0.1",
-  "publisher": "local",
+  "version": "0.1.0",
+  "publisher": "juicestus",
   "private": true,
   "engines": {
     "vscode": "^1.100.0"
@@ -17,32 +17,62 @@
       {
         "command": "agentDiff.toggle",
         "title": "Show or Hide Changes",
-        "category": "Agent Diff"
+        "category": "Agent Diff",
+        "enablement": "workspaceFolderCount > 0"
       },
       {
         "command": "agentDiff.switchView",
         "title": "Switch Between Overview and File by File",
-        "category": "Agent Diff"
+        "category": "Agent Diff",
+        "enablement": "workspaceFolderCount > 0"
       },
       {
         "command": "agentDiff.switchScope",
         "title": "Switch Between Last Prompt and Everything Since Clear",
-        "category": "Agent Diff"
+        "category": "Agent Diff",
+        "enablement": "workspaceFolderCount > 0"
       },
       {
         "command": "agentDiff.clear",
         "title": "Clear (Mark Everything Reviewed)",
-        "category": "Agent Diff"
+        "category": "Agent Diff",
+        "enablement": "workspaceFolderCount > 0"
       },
       {
         "command": "agentDiff.undoClear",
         "title": "Undo Clear",
-        "category": "Agent Diff"
+        "category": "Agent Diff",
+        "enablement": "workspaceFolderCount > 0"
       },
       {
         "command": "agentDiff.toggleActive",
         "title": "Turn Automatic Opening On or Off",
-        "category": "Agent Diff"
+        "category": "Agent Diff",
+        "enablement": "workspaceFolderCount > 0"
+      },
+      {
+        "command": "agentDiff.setUpAll",
+        "title": "Set Up for All Projects",
+        "category": "Agent Diff",
+        "enablement": "workspaceFolderCount > 0"
+      },
+      {
+        "command": "agentDiff.setUpProject",
+        "title": "Set Up for This Project",
+        "category": "Agent Diff",
+        "enablement": "workspaceFolderCount > 0"
+      },
+      {
+        "command": "agentDiff.turnOff",
+        "title": "Turn Off for This Project",
+        "category": "Agent Diff",
+        "enablement": "workspaceFolderCount > 0"
+      },
+      {
+        "command": "agentDiff.removeSetup",
+        "title": "Remove Setup",
+        "category": "Agent Diff",
+        "enablement": "workspaceFolderCount > 0"
       }
     ],
     "keybindings": [
@@ -183,11 +213,17 @@
   "scripts": {
     "build": "npm run build:recorder && tsc",
     "build:recorder": "cd recorder && go build -o ../bin/recorder .",
-    "test": "cd recorder && go test ."
+    "test": "cd recorder && go test .",
+    "package": "./scripts/package.sh"
   },
   "devDependencies": {
     "@types/node": "^20.19.43",
     "@types/vscode": "^1.100.0",
+    "@vscode/vsce": "^3.9.2",
     "typescript": "^5.9.3"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Juicestus/agent-diff-viewer.git"
   }
 }

@@ -25,10 +25,17 @@ type Commands struct {
 
 // Runs the commands the extension uses.
 func runCommand(args []string) error {
+	home, err := homeFolder()
+	if err != nil {
+		return err
+	}
+	if args[0] == "setup" {
+		return runSetup(home, args[1:])
+	}
 	if len(args) < 2 {
 		return errUsage
 	}
-	commands, err := openCommands(args[1])
+	commands, err := openCommands(home, args[1])
 	if err != nil {
 		return err
 	}
@@ -49,11 +56,7 @@ func runCommand(args []string) error {
 	}
 }
 
-func openCommands(folder string) (Commands, error) {
-	home, err := homeFolder()
-	if err != nil {
-		return Commands{}, err
-	}
+func openCommands(home, folder string) (Commands, error) {
 	project, err := FindProject(folder)
 	if err != nil {
 		return Commands{}, fmt.Errorf("%s: %w", folder, err)
