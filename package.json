@@ -1,8 +1,22 @@
 {
   "name": "agent-diff-viewer",
   "displayName": "Agent Diff Viewer",
-  "description": "Shows everything a coding agent changed since you last reviewed, as one diff",
-  "version": "0.2.0",
+  "description": "See everything Claude Code changed since you last looked, as one diff",
+  "icon": "media/icon.png",
+  "categories": [
+    "AI",
+    "Visualization"
+  ],
+  "keywords": [
+    "claude",
+    "claude code",
+    "agent",
+    "ai",
+    "diff",
+    "changes",
+    "review"
+  ],
+  "version": "0.2.1",
   "publisher": "jlanguell",
   "private": true,
   "engines": {
