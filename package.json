@@ -22,19 +22,19 @@
       },
       {
         "command": "agentDiff.switchView",
-        "title": "Switch Between Overview and File by File",
+        "title": "Toggle Diff View Mode",
         "category": "Agent Diff",
         "enablement": "workspaceFolderCount > 0"
       },
       {
         "command": "agentDiff.switchScope",
-        "title": "Switch Between Last Prompt and Everything Since Clear",
+        "title": "Toggle Last Prompt",
         "category": "Agent Diff",
         "enablement": "workspaceFolderCount > 0"
       },
       {
         "command": "agentDiff.clear",
-        "title": "Clear (Mark Everything Reviewed)",
+        "title": "Clear (Mark Reviewed)",
         "category": "Agent Diff",
         "enablement": "workspaceFolderCount > 0"
       },
