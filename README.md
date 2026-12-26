@@ -25,7 +25,7 @@ Run one of the following from the command pallet,
 
 You can toggle with **`Ctrl+Shift+'`/`Cmd+Shift+'`**, or use this button:
 
-<img width=200px src=imgs/button.png></img> 
+<img width="200px" src="imgs/button.png"></img> 
 
 ## View Mode
 
@@ -34,7 +34,7 @@ Switch between views using **`Ctrl+'`/`Cmd+'`** (or **Agent Diff: Toggle Diff Vi
 | Overview | File By File | 
 | --- | --- | 
 | Shows all edits in a condensed diff view | Shows full diffs for each file (like source control) |
-| <img width=400px src=imgs/overview.png></img> | <img width=400px src=imgs/file-by-file.png></img> |
+| <img width="400px" src="imgs/overview.png"></img> | <img width="400px" src="imgs/file-by-file.png"></img> |
 
 ## Clearing
 
