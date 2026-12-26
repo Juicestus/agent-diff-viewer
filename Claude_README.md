@@ -92,11 +92,11 @@ The recorder is a Go program in `recorder/`. It owns all the snapshot logic, and
 
 ### Releasing
 
-1. Update the version in `package.json`, then run `npm install --package-lock-only`
-2. Commit and push, and wait for the tests to pass on Mac, Linux and Windows
-3. Push a tag with the same version, such as `v0.1.0`
+1. Update the version with `npm version 0.2.0 --no-git-tag-version`
+2. Commit and push
+3. Run `npm run release`
 
-GitHub builds the packages and creates the release. Install one with `code --install-extension <file>`.
+The script checks that everything is committed and pushed, waits for the tests on Mac, Linux and Windows, and asks before tagging. GitHub then builds the packages and creates the release. Install one with `code --install-extension <file>`.
 
 ## Roadmap
 

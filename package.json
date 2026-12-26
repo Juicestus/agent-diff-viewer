@@ -214,7 +214,8 @@
     "build": "npm run build:recorder && tsc",
     "build:recorder": "cd recorder && go build -o ../bin/recorder .",
     "test": "cd recorder && go test .",
-    "package": "./scripts/package.sh"
+    "package": "./scripts/package.sh",
+    "release": "./scripts/release.sh"
   },
   "devDependencies": {
     "@types/node": "^20.19.43",
