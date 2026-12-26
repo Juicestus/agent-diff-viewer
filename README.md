@@ -45,10 +45,8 @@ You can also view changes over the last N prompts using **Agent Diff: See Last N
 
 You can toggle with **`Ctrl+Shift+'`/`Cmd+Shift+'`**, or use this button:
 
-<img width="200px" src="imgs/button.png"></img> 
+<img width="200px" src="imgs/button.png"></img>
 
+---
 
-
-
-
-
+Inspired by [Turn Diff](https://github.com/ZhenyaUsenko/vscode-claude-turn-diff) and [Redline](https://marketplace.visualstudio.com/items?itemName=grabowskmr.redline-for-claude-code).
