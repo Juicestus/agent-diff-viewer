@@ -1,0 +1,123 @@
+package main
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+)
+
+var errUsage = errors.New("usage: recorder changes|last|clear|undo <folder>, or recorder show <folder> <snapshot> <file>")
+
+type Changes struct {
+	Root       string        `json:"root"`
+	StoreDir   string        `json:"storeDir"`
+	Since      TreeID        `json:"since"`
+	Files      []ChangedFile `json:"files"`
+	LastPrompt TreeID        `json:"lastPrompt"` // differs each time a prompt finishes with changes
+}
+
+type Commands struct {
+	project   Project
+	store     Store
+	snapshots Snapshots
+}
+
+// Runs the commands the extension uses.
+func runCommand(args []string) error {
+	if len(args) < 2 {
+		return errUsage
+	}
+	commands, err := openCommands(args[1])
+	if err != nil {
+		return err
+	}
+
+	switch name, rest := args[0], args[2:]; {
+	case name == "changes" && len(rest) == 0:
+		return commands.printChanges(func(state State) TreeID { return state.Baseline })
+	case name == "last" && len(rest) == 0:
+		return commands.printChanges(State.lastPromptStart)
+	case name == "clear" && len(rest) == 0:
+		return commands.clear()
+	case name == "undo" && len(rest) == 0:
+		return commands.undoClear()
+	case name == "show" && len(rest) == 2:
+		return commands.printFile(TreeID(rest[0]), rest[1])
+	default:
+		return errUsage
+	}
+}
+
+func openCommands(folder string) (Commands, error) {
+	home, err := homeFolder()
+	if err != nil {
+		return Commands{}, err
+	}
+	project, err := FindProject(folder)
+	if err != nil {
+		return Commands{}, fmt.Errorf("%s: %w", folder, err)
+	}
+	store, err := OpenStore(home, project)
+	if err != nil {
+		return Commands{}, err
+	}
+	snapshots, err := OpenSnapshots(store, project)
+	return Commands{project, store, snapshots}, err
+}
+
+// Compares a snapshot from the state with the current files.
+func (c Commands) printChanges(since func(State) TreeID) error {
+	state, err := c.store.Read()
+	if err != nil {
+		return err
+	}
+	changes := Changes{
+		Root:     c.project.Root,
+		StoreDir: c.store.dir,
+		Since:    since(state),
+		Files:    []ChangedFile{},
+	}
+	if state.Last != nil {
+		changes.LastPrompt = state.Last.After
+	}
+
+	if changes.Since != "" {
+		current, err := c.snapshots.Take()
+		if err != nil {
+			return err
+		}
+		changes.Files, err = c.snapshots.ChangedFiles(changes.Since, current)
+		if err != nil {
+			return err
+		}
+	}
+	return json.NewEncoder(os.Stdout).Encode(changes)
+}
+
+func (c Commands) clear() error {
+	return c.store.Update(func(state *State) error {
+		current, err := c.snapshots.Take()
+		if err != nil {
+			return err
+		}
+		state.clear(current)
+		return nil
+	})
+}
+
+func (c Commands) undoClear() error {
+	return c.store.Update(func(state *State) error {
+		state.undoClear()
+		return nil
+	})
+}
+
+func (c Commands) printFile(snapshot TreeID, path string) error {
+	content, err := c.snapshots.ReadFile(snapshot, path)
+	if err != nil {
+		return err
+	}
+	_, err = os.Stdout.Write(content)
+	return err
+}

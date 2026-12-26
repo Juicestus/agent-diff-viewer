@@ -1,0 +1,104 @@
+{
+  "name": "agent-diff-viewer",
+  "displayName": "Agent Diff Viewer",
+  "description": "Shows everything a coding agent changed since you last reviewed, as one diff",
+  "version": "0.0.1",
+  "publisher": "local",
+  "private": true,
+  "engines": {
+    "vscode": "^1.100.0"
+  },
+  "main": "./out/extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "agentDiff.toggle",
+        "title": "Show or Hide All Changes",
+        "category": "Agent Diff"
+      },
+      {
+        "command": "agentDiff.toggleLastPrompt",
+        "title": "Show or Hide Last Prompt",
+        "category": "Agent Diff"
+      },
+      {
+        "command": "agentDiff.clear",
+        "title": "Clear (Mark Everything Reviewed)",
+        "category": "Agent Diff"
+      },
+      {
+        "command": "agentDiff.undoClear",
+        "title": "Undo Clear",
+        "category": "Agent Diff"
+      },
+      {
+        "command": "agentDiff.toggleActive",
+        "title": "Turn Automatic Opening On or Off",
+        "category": "Agent Diff"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "agentDiff.toggle",
+        "key": "ctrl+'",
+        "mac": "cmd+'"
+      },
+      {
+        "command": "agentDiff.toggleLastPrompt",
+        "key": "alt+'",
+        "mac": "alt+'"
+      },
+      {
+        "command": "agentDiff.files.focus",
+        "key": "ctrl+shift+'",
+        "mac": "cmd+shift+'"
+      },
+      {
+        "command": "agentDiff.clear",
+        "key": "ctrl+8",
+        "mac": "cmd+8"
+      },
+      {
+        "command": "agentDiff.undoClear",
+        "key": "ctrl+shift+8",
+        "mac": "cmd+shift+8"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "agentDiff",
+          "title": "Agent Diff",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "agentDiff": [
+        {
+          "id": "agentDiff.files",
+          "name": "Changed Files"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "agentDiff.files",
+        "contents": "No agent changes to review."
+      }
+    ]
+  },
+  "scripts": {
+    "build": "npm run build:recorder && tsc",
+    "build:recorder": "cd recorder && go build -o ../bin/recorder .",
+    "test": "cd recorder && go test ."
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.43",
+    "@types/vscode": "^1.100.0",
+    "typescript": "^5.9.3"
+  }
+}
