@@ -2,7 +2,7 @@
   "name": "agent-diff-viewer",
   "displayName": "Agent Diff Viewer",
   "description": "Shows everything a coding agent changed since you last reviewed, as one diff",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "jlanguell",
   "private": true,
   "engines": {
