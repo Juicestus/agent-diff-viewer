@@ -5,9 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strconv"
 )
 
-var errUsage = errors.New("usage: recorder changes|last|clear|undo <folder>, or recorder show <folder> <snapshot> <file>")
+var errUsage = errors.New("usage: recorder changes|clear|undo <folder>, recorder last <folder> <count>, or recorder show <folder> <snapshot> <file>")
 
 type Changes struct {
 	Root       string        `json:"root"`
@@ -15,6 +16,7 @@ type Changes struct {
 	Since      TreeID        `json:"since"`
 	Files      []ChangedFile `json:"files"`
 	LastPrompt TreeID        `json:"lastPrompt"` // differs each time a prompt finishes with changes
+	Prompts    int           `json:"prompts"`    // how many finished prompts can be shown
 }
 
 type Commands struct {
@@ -43,8 +45,12 @@ func runCommand(args []string) error {
 	switch name, rest := args[0], args[2:]; {
 	case name == "changes" && len(rest) == 0:
 		return commands.printChanges(func(state State) TreeID { return state.Baseline })
-	case name == "last" && len(rest) == 0:
-		return commands.printChanges(State.lastPromptStart)
+	case name == "last" && len(rest) == 1:
+		count, err := strconv.Atoi(rest[0])
+		if err != nil || count < 1 {
+			return errUsage
+		}
+		return commands.printChanges(func(state State) TreeID { return state.beforeLast(count) })
 	case name == "clear" && len(rest) == 0:
 		return commands.clear()
 	case name == "undo" && len(rest) == 0:
@@ -80,9 +86,10 @@ func (c Commands) printChanges(since func(State) TreeID) error {
 		StoreDir: c.store.dir,
 		Since:    since(state),
 		Files:    []ChangedFile{},
+		Prompts:  len(state.Finished),
 	}
-	if state.Last != nil {
-		changes.LastPrompt = state.Last.After
+	if last, exists := state.lastFinished(); exists {
+		changes.LastPrompt = last.After
 	}
 
 	if changes.Since != "" {

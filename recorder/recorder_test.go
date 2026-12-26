@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"reflect"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -76,13 +77,23 @@ func (p testProject) command(args ...string) []byte {
 // Runs the recorder the way Claude Code does
 func (p testProject) hook(event, prompt string, tasks ...BackgroundTask) {
 	p.Helper()
-	p.hookFrom("", event, prompt, tasks...)
+	p.runHook("", HookInput{event, "session", prompt, p.root, tasks})
+}
+
+func (p testProject) hookIn(session, event, prompt string) {
+	p.Helper()
+	p.runHook("", HookInput{event, session, prompt, p.root, nil})
 }
 
 // Sets the folder the session started in
-func (p testProject) hookFrom(start, event, prompt string, tasks ...BackgroundTask) {
+func (p testProject) hookFrom(start, event, prompt string) {
 	p.Helper()
-	input, _ := json.Marshal(HookInput{event, "session", prompt, p.root, tasks})
+	p.runHook(start, HookInput{event, "session", prompt, p.root, nil})
+}
+
+func (p testProject) runHook(start string, hook HookInput) {
+	p.Helper()
+	input, _ := json.Marshal(hook)
 	command := exec.Command(recorderPath)
 	command.Env = append(os.Environ(), "AGENT_DIFF_HOME="+p.home, "CLAUDE_PROJECT_DIR="+start)
 	command.Stdin = strings.NewReader(string(input))
@@ -119,10 +130,11 @@ func (p testProject) load() (State, Snapshots) {
 func (p testProject) expectLastChanges(want ...string) {
 	p.Helper()
 	state, snapshots := p.load()
-	if state.Last == nil {
+	last, exists := state.lastFinished()
+	if !exists {
 		p.Fatal("no finished prompt")
 	}
-	p.expectChanges(snapshots, state.Last.Before, state.Last.After, want...)
+	p.expectChanges(snapshots, last.Before, last.After, want...)
 }
 
 func (p testProject) expectChanges(snapshots Snapshots, before, after TreeID, want ...string) {
@@ -137,6 +149,22 @@ func (p testProject) expectChanges(snapshots Snapshots, before, after TreeID, wa
 	}
 	if !reflect.DeepEqual(got, want) {
 		p.Errorf("got changes in %q, want %q", got, want)
+	}
+}
+
+// Checks what a command would show in the extension
+func (p testProject) expectShown(command []string, want ...string) {
+	p.Helper()
+	var changes Changes
+	if err := json.Unmarshal(p.command(command...), &changes); err != nil {
+		p.Fatal(err)
+	}
+	var got []string
+	for _, file := range changes.Files {
+		got = append(got, file.Status+" "+file.Path)
+	}
+	if !reflect.DeepEqual(got, want) {
+		p.Errorf("got %q, want %q", got, want)
 	}
 }
 
@@ -173,7 +201,8 @@ func TestOnePromptIsOneDiff(t *testing.T) {
 
 	p.expectLastChanges("a.txt", "b.txt", "new é.txt")
 	state, snapshots := p.load()
-	for tree, want := range map[TreeID]string{state.Last.Before: "original", state.Last.After: "second edit"} {
+	last, _ := state.lastFinished()
+	for tree, want := range map[TreeID]string{last.Before: "original", last.After: "second edit"} {
 		if got, err := snapshots.ReadFile(tree, "a.txt"); err != nil || string(got) != want {
 			t.Errorf("got %q, want %q (%v)", got, want, err)
 		}
@@ -199,20 +228,41 @@ func TestSourceControlIsUntouched(t *testing.T) {
 	p.expectLastChanges("a.txt")
 }
 
-// Checks the last prompt on its own and everything since the last clear.
+// Checks the last few prompts, and everything since the last clear.
 func TestChangesAddUpAcrossPrompts(t *testing.T) {
 	p := newTestProject(t)
+	for _, prompt := range []string{"1", "2", "3"} {
+		p.hook("PreToolUse", prompt)
+		p.write(prompt+".txt", "new")
+		p.hook("Stop", prompt)
+	}
 
-	p.hook("PreToolUse", "1")
+	// Continues the last prompt without counting it twice
+	p.hook("PreToolUse", "3")
 	p.write("a.txt", "edited")
-	p.hook("Stop", "1")
-	p.hook("PreToolUse", "2")
-	p.write("b.txt", "edited")
-	p.hook("Stop", "2")
+	p.hook("Stop", "3")
 
-	p.expectLastChanges("b.txt")
-	state, snapshots := p.load()
-	p.expectChanges(snapshots, state.Baseline, state.Last.After, "a.txt", "b.txt")
+	p.expectShown([]string{"last", p.root, "1"}, "A 3.txt", "M a.txt")
+	p.expectShown([]string{"last", p.root, "2"}, "A 2.txt", "A 3.txt", "M a.txt")
+	p.expectShown([]string{"last", p.root, "9"}, "A 1.txt", "A 2.txt", "A 3.txt", "M a.txt")
+	p.expectShown([]string{"changes", p.root}, "A 1.txt", "A 2.txt", "A 3.txt", "M a.txt")
+
+	p.command("clear", p.root)
+	p.expectShown([]string{"last", p.root, "2"}, "A 2.txt", "A 3.txt", "M a.txt")
+}
+
+// Covers a prompt that starts and ends while another one is running.
+func TestLastPromptsCanOverlap(t *testing.T) {
+	p := newTestProject(t)
+	p.hookIn("long", "PreToolUse", "1")
+	p.write("a.txt", "edited")
+	p.hookIn("short", "PreToolUse", "2")
+	p.write("b.txt", "edited")
+	p.hookIn("short", "Stop", "2")
+	p.hookIn("long", "Stop", "1")
+
+	p.expectShown([]string{"last", p.root, "1"}, "M a.txt", "M b.txt")
+	p.expectShown([]string{"last", p.root, "2"}, "M a.txt", "M b.txt")
 }
 
 // Covers prompts that only run commands or read files.
@@ -222,7 +272,7 @@ func TestPromptWithoutChangesLeavesNoDiff(t *testing.T) {
 	p.hook("Stop", "1")
 
 	state, _ := p.load()
-	if state.Baseline != "" || state.Last != nil {
+	if state.Baseline != "" || len(state.Finished) > 0 {
 		t.Errorf("got %+v, want an empty state", state)
 	}
 }
@@ -272,7 +322,7 @@ func TestWaitsForBackgroundAgents(t *testing.T) {
 	p.hook("PreToolUse", "1")
 	p.write("a.txt", "edited")
 	p.hook("Stop", "1", BackgroundTask{"subagent"})
-	if state, _ := p.load(); state.Last != nil {
+	if state, _ := p.load(); len(state.Finished) > 0 {
 		t.Error("finished before the background agent")
 	}
 
@@ -285,43 +335,28 @@ func TestWaitsForBackgroundAgents(t *testing.T) {
 // Clears between prompts and in the middle of one, then undoes it.
 func TestClear(t *testing.T) {
 	p := newTestProject(t)
-	run := func(command string) Changes {
-		t.Helper()
-		var changes Changes
-		json.Unmarshal(p.command(command, p.root), &changes)
-		return changes
-	}
-	expect := func(changes Changes, want ...string) {
-		t.Helper()
-		var got []string
-		for _, file := range changes.Files {
-			got = append(got, file.Status+" "+file.Path)
-		}
-		if !reflect.DeepEqual(got, want) {
-			t.Errorf("got %q, want %q", got, want)
-		}
-	}
+	changes := []string{"changes", p.root}
 
 	p.hook("PreToolUse", "1")
 	p.write("a.txt", "edited")
 	p.hook("Stop", "1")
-	expect(run("changes"), "M a.txt")
+	p.expectShown(changes, "M a.txt")
 
-	run("clear")
-	expect(run("changes"))
-	expect(run("last"), "M a.txt")
-	run("undo")
-	expect(run("changes"), "M a.txt")
+	p.command("clear", p.root)
+	p.expectShown(changes)
+	p.expectShown([]string{"last", p.root, "1"}, "M a.txt")
+	p.command("undo", p.root)
+	p.expectShown(changes, "M a.txt")
 
 	p.hook("PreToolUse", "2")
 	p.write("b.txt", "edited")
-	run("clear")
+	p.command("clear", p.root)
 	p.write("c.txt", "new")
-	expect(run("changes"), "A c.txt")
+	p.expectShown(changes, "A c.txt")
 	p.hook("Stop", "2")
-	expect(run("changes"), "A c.txt")
-	run("undo")
-	expect(run("changes"), "M a.txt", "M b.txt", "A c.txt")
+	p.expectShown(changes, "A c.txt")
+	p.command("undo", p.root)
+	p.expectShown(changes, "M a.txt", "M b.txt", "A c.txt")
 }
 
 // Records only the projects the user chose, and forgets one that's turned off.
@@ -333,7 +368,8 @@ func TestSetup(t *testing.T) {
 		p.write("a.txt", prompt)
 		p.hook("Stop", prompt)
 		state, _ := p.load()
-		if got := state.Last != nil && state.Last.ID == prompt; got != want {
+		last, _ := state.lastFinished()
+		if got := last.ID == prompt; got != want {
 			t.Errorf("prompt %s: got recorded %v, want %v", prompt, got, want)
 		}
 	}
@@ -341,7 +377,7 @@ func TestSetup(t *testing.T) {
 
 	p.command("setup", "off", p.root)
 	expectRecording("turned off", false)
-	if state, snapshots := p.load(); state.Baseline != "" || state.Last != nil || len(p.stored(snapshots)) > 0 {
+	if state, snapshots := p.load(); state.Baseline != "" || len(state.Finished) > 0 || len(p.stored(snapshots)) > 0 {
 		t.Error("old changes are still there")
 	}
 
@@ -361,13 +397,15 @@ func TestSetup(t *testing.T) {
 // Deletes only old snapshots that can't be shown anymore.
 func TestClean(t *testing.T) {
 	p := newTestProject(t)
-	var ended []TreeID
-	for _, prompt := range []string{"1", "2", "3"} {
+	var started []TreeID
+	for i := range maxFinished + 2 {
+		prompt := strconv.Itoa(i)
 		p.hook("PreToolUse", prompt)
 		p.write("a.txt", "edit "+prompt)
 		p.hook("Stop", prompt)
 		state, _ := p.load()
-		ended = append(ended, state.Last.After)
+		last, _ := state.lastFinished()
+		started = append(started, last.Before)
 		p.command("clear", p.root)
 	}
 	p.hook("PreToolUse", "running")
@@ -392,11 +430,12 @@ func TestClean(t *testing.T) {
 	if err := store.Update(func(state *State) error { state.Cleaned = time.Time{}; return nil }); err != nil {
 		t.Fatal(err)
 	}
-	p.write("a.txt", "edit 4")
+	p.write("a.txt", "last edit")
 	p.hook("Stop", "running")
 
-	if _, err := snapshots.ReadFile(ended[0], "a.txt"); err == nil {
-		t.Error("kept the first snapshot")
+	// Skips the first snapshot, since the project's own commit has the same files
+	if _, err := snapshots.ReadFile(started[1], "a.txt"); err == nil {
+		t.Error("kept an old snapshot")
 	}
 	p.expectLastChanges("a.txt")
 	state, _ = p.load()
@@ -427,7 +466,8 @@ func TestMovedSession(t *testing.T) {
 		p.hookFrom(start, "PreToolUse", start)
 		p.write("a.txt", start)
 		p.hookFrom(start, "Stop", start)
-		if state, _ := p.load(); state.Last == nil || state.Last.ID != start {
+		state, _ := p.load()
+		if last, _ := state.lastFinished(); last.ID != start {
 			t.Errorf("didn't record a session started in %s", start)
 		}
 	}

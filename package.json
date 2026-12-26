@@ -3,7 +3,7 @@
   "displayName": "Agent Diff Viewer",
   "description": "Shows everything a coding agent changed since you last reviewed, as one diff",
   "version": "0.1.0",
-  "publisher": "juicestus",
+  "publisher": "jlanguell",
   "private": true,
   "engines": {
     "vscode": "^1.100.0"
@@ -16,7 +16,7 @@
     "commands": [
       {
         "command": "agentDiff.toggle",
-        "title": "Show or Hide Changes",
+        "title": "Toggle Viewer",
         "category": "Agent Diff",
         "enablement": "workspaceFolderCount > 0"
       },
@@ -33,6 +33,12 @@
         "enablement": "workspaceFolderCount > 0"
       },
       {
+        "command": "agentDiff.showLastPrompts",
+        "title": "See Last N Prompts",
+        "category": "Agent Diff",
+        "enablement": "workspaceFolderCount > 0"
+      },
+      {
         "command": "agentDiff.clear",
         "title": "Clear (Mark Reviewed)",
         "category": "Agent Diff",
@@ -41,12 +47,6 @@
       {
         "command": "agentDiff.undoClear",
         "title": "Undo Clear",
-        "category": "Agent Diff",
-        "enablement": "workspaceFolderCount > 0"
-      },
-      {
-        "command": "agentDiff.toggleActive",
-        "title": "Turn Automatic Opening On or Off",
         "category": "Agent Diff",
         "enablement": "workspaceFolderCount > 0"
       },
@@ -71,6 +71,12 @@
       {
         "command": "agentDiff.removeSetup",
         "title": "Remove Setup",
+        "category": "Agent Diff",
+        "enablement": "workspaceFolderCount > 0"
+      },
+      {
+        "command": "agentDiff.toggleMessages",
+        "title": "Toggle Messages",
         "category": "Agent Diff",
         "enablement": "workspaceFolderCount > 0"
       }

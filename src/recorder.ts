@@ -14,6 +14,7 @@ export interface Changes {
     since: string;
     files: ChangedFile[];
     lastPrompt: string; // differs each time a prompt finishes with changes
+    prompts: number; // how many finished prompts can be shown
 }
 
 export interface SetupStatus {
@@ -33,8 +34,8 @@ export class Recorder {
         return JSON.parse(await this.run("changes", this.folder));
     }
 
-    async lastPromptChanges(): Promise<Changes> {
-        return JSON.parse(await this.run("last", this.folder));
+    async lastPromptChanges(count: number): Promise<Changes> {
+        return JSON.parse(await this.run("last", this.folder, String(count)));
     }
 
     async clear(): Promise<void> {

@@ -7,25 +7,29 @@ import (
 
 type TreeID string
 
+const maxFinished = 20
+
 type State struct {
 	Baseline TreeID                   `json:"baseline"` // first snapshot since the last clear
 	Previous TreeID                   `json:"previous"` // baseline before the last clear
 	Running  map[string]RunningPrompt `json:"running"`  // by session
-	Last     *FinishedPrompt          `json:"last"`     // latest prompt that changed files
+	Finished []FinishedPrompt         `json:"finished"` // recent prompts that changed files, newest last
 	Cleaned  time.Time                `json:"cleaned"`  // when old snapshots were last deleted
 }
 
 type RunningPrompt struct {
-	ID      string `json:"id"`
-	Before  TreeID `json:"before"`
-	Waiting bool   `json:"waiting"` // on background agents
+	ID      string    `json:"id"`
+	Started time.Time `json:"started"`
+	Before  TreeID    `json:"before"`
+	Waiting bool      `json:"waiting"` // on background agents
 }
 
 type FinishedPrompt struct {
-	ID      string `json:"id"`
-	Session string `json:"session"`
-	Before  TreeID `json:"before"`
-	After   TreeID `json:"after"`
+	ID      string    `json:"id"`
+	Session string    `json:"session"`
+	Started time.Time `json:"started"`
+	Before  TreeID    `json:"before"`
+	After   TreeID    `json:"after"`
 }
 
 func newState() State {
@@ -38,11 +42,12 @@ func (s *State) isRecording(input HookInput) bool {
 }
 
 func (s *State) startPrompt(input HookInput, tree TreeID) {
-	prompt := RunningPrompt{ID: input.Prompt, Before: tree}
+	prompt := RunningPrompt{ID: input.Prompt, Started: time.Now(), Before: tree}
 
 	// Continues a prompt that already ended
-	if s.Last != nil && s.Last.Session == input.Session && s.Last.ID == input.Prompt && input.Prompt != "" {
-		prompt.Before = s.Last.Before
+	if i := s.findFinished(input.Session, input.Prompt); i >= 0 {
+		prompt.Started = s.Finished[i].Started
+		prompt.Before = s.Finished[i].Before
 	}
 
 	if s.Baseline == "" {
@@ -66,11 +71,35 @@ func (s *State) finishPrompt(session string, tree TreeID) {
 	delete(s.Running, session)
 
 	if prompt.Before != tree {
-		s.Last = &FinishedPrompt{ID: prompt.ID, Session: session, Before: prompt.Before, After: tree}
+		s.addFinished(FinishedPrompt{
+			ID:      prompt.ID,
+			Session: session,
+			Started: prompt.Started,
+			Before:  prompt.Before,
+			After:   tree,
+		})
 	}
 	if s.Baseline == tree && len(s.Running) == 0 {
 		s.Baseline = "" // nothing to review
 	}
+}
+
+// Replaces the earlier entry of a continued prompt, and drops the oldest ones
+func (s *State) addFinished(prompt FinishedPrompt) {
+	if i := s.findFinished(prompt.Session, prompt.ID); i >= 0 {
+		s.Finished = slices.Delete(s.Finished, i, i+1)
+	}
+	s.Finished = append(s.Finished, prompt)
+	if extra := len(s.Finished) - maxFinished; extra > 0 {
+		s.Finished = slices.Delete(s.Finished, 0, extra)
+	}
+}
+
+// Returns -1 if there is none
+func (s State) findFinished(session, id string) int {
+	return slices.IndexFunc(s.Finished, func(prompt FinishedPrompt) bool {
+		return id != "" && prompt.ID == id && prompt.Session == session
+	})
 }
 
 // Starts over from the current files if a prompt is still running.
@@ -92,11 +121,25 @@ func (s *State) undoClear() {
 	}
 }
 
-func (s State) lastPromptStart() TreeID {
-	if s.Last == nil {
+func (s State) lastFinished() (prompt FinishedPrompt, exists bool) {
+	if len(s.Finished) == 0 {
+		return FinishedPrompt{}, false
+	}
+	return s.Finished[len(s.Finished)-1], true
+}
+
+// Finds the snapshot from before the last few prompts
+func (s State) beforeLast(count int) TreeID {
+	if count < 1 || len(s.Finished) == 0 {
 		return ""
 	}
-	return s.Last.Before
+	recent := s.Finished[max(0, len(s.Finished)-count):]
+
+	// Compares start times, since prompts in different sessions can overlap
+	first := slices.MinFunc(recent, func(a, b FinishedPrompt) int {
+		return a.Started.Compare(b.Started)
+	})
+	return first.Before
 }
 
 // Lists every snapshot that can still be shown
@@ -105,8 +148,11 @@ func (s State) snapshots() []TreeID {
 	for _, prompt := range s.Running {
 		trees = append(trees, prompt.Before)
 	}
-	if s.Last != nil {
-		trees = append(trees, s.Last.Before, s.Last.After)
+	for _, prompt := range s.Finished {
+		trees = append(trees, prompt.Before)
+	}
+	if last, exists := s.lastFinished(); exists {
+		trees = append(trees, last.After)
 	}
 	return slices.DeleteFunc(trees, func(tree TreeID) bool { return tree == "" })
 }

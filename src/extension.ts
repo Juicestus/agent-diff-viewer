@@ -17,7 +17,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     const program = process.platform === "win32" ? "bin/recorder.exe" : "bin/recorder";
     const recorder = new Recorder(context.asAbsolutePath(program), folder);
     const list = new FileList();
-    const status = new StatusBar();
+    const status = new StatusBar(context.globalState);
     const activity = new Activity();
     const viewer = new Viewer(list, context.workspaceState);
     const reviewer = new Reviewer(recorder, viewer, list, status, activity, context.workspaceState);
@@ -70,11 +70,12 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         reviewCommand("toggle", (sidebar?: string) => reviewer.toggle(sidebar)),
         reviewCommand("switchView", (sidebar?: string) => reviewer.switchView(sidebar)),
         reviewCommand("switchScope", () => reviewer.switchScope()),
+        reviewCommand("showLastPrompts", () => reviewer.showLastPrompts()),
         reviewCommand("show", () => reviewer.show()),
         reviewCommand("openFile", (file: ChangedFile) => reviewer.openFile(file)),
         reviewCommand("clear", () => reviewer.clear()),
         reviewCommand("undoClear", () => reviewer.undoClear()),
-        reviewCommand("toggleActive", () => reviewer.toggleActive()),
+        reviewCommand("toggleMessages", () => status.toggleMessages()),
         vscode.window.onDidChangeWindowState(({ focused }) => {
             if (focused) queue.run(checkSetup).catch((error) => console.error(error));
         }),

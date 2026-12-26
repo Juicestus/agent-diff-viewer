@@ -1,35 +1,27 @@
 # Agent Diff Viewer
 
-Extension that makes it easy to follow along with your agents changes. 
-
-Track your agent's edits
+An extension that makes it easy to track your agent’s changes
 
 - since the last checkpoint (clear),
 - since the last prompt,
 - or over the last N prompts.
 
-Completely seperate from your git history!
-
-**NOTE:** currently only supports Claude Code, and projects that use git. 
+Completely separate from your git history! **NOTE:** currently only supports Claude Code, and projects using git. 
 
 ## Setup 
 
-Run one of the following from the command pallet,
+Run one of the following from the command palette,
 
 | Command | Action |
 | --- | --- |
 | **Agent Diff: Set Up for All Projects** | Add the hooks and record every git project |
 | **Agent Diff: Set Up for This Project** | Add the hooks if needed and record only the chosen projects |
 
-## Show/Hide Extension
-
-You can toggle with **`Ctrl+Shift+'`/`Cmd+Shift+'`**, or use this button:
-
-<img width="200px" src="imgs/button.png"></img> 
+The viewer opens by itself when Claude finishes a prompt that changed files.
 
 ## View Mode
 
-Switch between views using **`Ctrl+'`/`Cmd+'`** (or **Agent Diff: Toggle Diff View Mode**).
+Switch between views using **`Ctrl+'`/`Cmd+'`**, or **Agent Diff: Toggle Diff View Mode**.
 
 | Overview | File By File | 
 | --- | --- | 
@@ -40,16 +32,20 @@ Switch between views using **`Ctrl+'`/`Cmd+'`** (or **Agent Diff: Toggle Diff Vi
 
 When you understand all the changes that are being made, and want a clean slate of changes, you can **clear**. 
 
-- Clear using **`Ctrl+8`/`Cmd+8`** (or **Agent Diff: Clear (Mark Reviewed)**).
-- Undo a clear using **`Ctrl+Shift+8`/`Cmd+Shift+8`** (or **Agent Diff: Undo Clear**).
+- Clear using **`Ctrl+8`/`Cmd+8`**, or **Agent Diff: Clear (Mark Reviewed)**.
+- Undo a clear using **`Ctrl+Shift+8`/`Cmd+Shift+8`**, or **Agent Diff: Undo Clear**.
 
 ## Changes Since N Prompts Ago
 
-The default mode is viewing all the changes since your last clear. 
+View the changes since the last prompt using **`Alt+'`/`Opt+'`**. Press it again to go back to all the changes since your last clear.
 
-You can also view the changes since `n` prompts ago. **NOTE:** actually right now, `n=1` only.
+You can also view changes over the last N prompts using **Agent Diff: See Last N Prompts**.
 
-Toggle in and out of this mode with **`Alt+'`/`Opt+'`**.
+## Show/Hide Extension
+
+You can toggle with **`Ctrl+Shift+'`/`Cmd+Shift+'`**, or use this button:
+
+<img width="200px" src="imgs/button.png"></img> 
 
 
 
