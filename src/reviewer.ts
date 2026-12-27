@@ -9,6 +9,7 @@ import { OpenOptions, Viewer } from "./viewer";
 export class Reviewer {
     private promptCount?: number; // missing means everything since the last clear
     private lastSeen?: string;
+    private isPostponed = false; // until the user stops editing
 
     constructor(
         private readonly recorder: Recorder,
@@ -27,6 +28,7 @@ export class Reviewer {
 
     async stop(): Promise<void> {
         this.promptCount = undefined;
+        this.isPostponed = false;
         await this.viewer.hide();
         this.list.clear();
         this.status.hideWaiting();
@@ -110,8 +112,9 @@ export class Reviewer {
 
         const { isOpen, isOverview } = this.viewer;
         const missing = isOpen ? this.viewer.missing(changes).length : changes.files.length;
-        const shouldShow = isFinished && !this.isHidden && missing > 0;
+        const shouldShow = (isFinished || this.isPostponed) && !this.isHidden && missing > 0;
         const isInterrupting = this.activity.isEditing || (isOverview && this.activity.mayBeTypingToAgent);
+        this.isPostponed = shouldShow && this.activity.isEditing;
 
         if (shouldShow && !isInterrupting) {
             await this.activity.whileOpening(() => this.viewer.show(changes, { keepCursor: true }));
@@ -124,6 +127,11 @@ export class Reviewer {
         } else if (isOpen || changes.files.length === 0) {
             this.status.hideWaiting();
         }
+    }
+
+    // Shows the changes that had to wait
+    async stopWaiting(): Promise<void> {
+        if (this.isPostponed) await this.refresh();
     }
 
     private get isHidden(): boolean {

@@ -60,6 +60,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         list,
         status,
         activity.register(),
+        activity.onDidStopEditing(() => {
+            queue.run(() => reviewer.stopWaiting()).catch((error) => console.error(error));
+        }),
         viewer.register(),
         registerSnapshots(recorder),
         setupCommand("setUp", () => setup.offer()),

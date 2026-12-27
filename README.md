@@ -23,10 +23,10 @@ The viewer opens by itself when Claude finishes a prompt that changed files.
 
 Switch between views using **`Ctrl+'`/`Cmd+'`**, or **Agent Diff: Toggle Diff View Mode**.
 
-| Overview | File By File | 
+| File By File | Overview |
 | --- | --- | 
-| Shows all edits in a condensed diff view | Shows full diffs for each file (like source control) |
-| <img width="400px" src="imgs/overview.png"></img> | <img width="400px" src="imgs/file-by-file.png"></img> |
+| Shows full diffs for each file (like source control) | Shows all edits in a condensed diff view |
+| <img width="400px" src="imgs/file-by-file.png"></img> | <img width="400px" src="imgs/overview.png"></img> |
 
 ## Clearing
 

@@ -12,6 +12,7 @@ const maxFinished = 20
 type State struct {
 	Baseline TreeID                   `json:"baseline"` // first snapshot since the last clear
 	Previous TreeID                   `json:"previous"` // baseline before the last clear
+	Cleared  time.Time                `json:"cleared"`  // when the user last cleared
 	Running  map[string]RunningPrompt `json:"running"`  // by session
 	Finished []FinishedPrompt         `json:"finished"` // recent prompts that changed files, newest last
 	Cleaned  time.Time                `json:"cleaned"`  // when old snapshots were last deleted
@@ -79,7 +80,14 @@ func (s *State) finishPrompt(session string, tree TreeID) {
 			After:   tree,
 		})
 	}
-	if s.Baseline == tree && len(s.Running) == 0 {
+	if s.Baseline != tree {
+		return
+	}
+
+	// Still shows a prompt that put the files back to how they were at the last clear
+	if prompt.Before != tree && prompt.Started.After(s.Cleared) {
+		s.Baseline = prompt.Before
+	} else if len(s.Running) == 0 {
 		s.Baseline = "" // nothing to review
 	}
 }
@@ -109,6 +117,7 @@ func (s *State) clear(current TreeID) {
 	}
 	s.Previous = s.Baseline
 	s.Baseline = ""
+	s.Cleared = time.Now()
 	if len(s.Running) > 0 {
 		s.Baseline = current
 	}

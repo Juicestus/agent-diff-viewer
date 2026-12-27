@@ -265,6 +265,57 @@ func TestLastPromptsCanOverlap(t *testing.T) {
 	p.expectShown([]string{"last", p.root, "2"}, "M a.txt", "M b.txt")
 }
 
+// Covers undoing a prompt by hand, then asking for the same change again.
+func TestRepeatedChangeIsShown(t *testing.T) {
+	p := newTestProject(t)
+	p.write("a.txt", "edited")
+	p.hook("PreToolUse", "1")
+	p.write("b.txt", "edited")
+	p.hook("Stop", "1")
+	p.git("checkout", "-q", ".")
+
+	p.hook("PreToolUse", "2")
+	p.write("a.txt", "edited")
+	p.hook("Stop", "2")
+	p.expectShown([]string{"changes", p.root}, "M a.txt")
+
+	p.hook("PreToolUse", "3")
+	p.write("b.txt", "edited")
+	p.hook("Stop", "3")
+	p.expectShown([]string{"changes", p.root}, "M a.txt", "M b.txt")
+}
+
+// Makes sure the viewer opens when two prompts end with the same files.
+func TestRepeatedPromptCountsAsNew(t *testing.T) {
+	p := newTestProject(t)
+	var seen []string
+	for _, prompt := range []string{"1", "2"} {
+		p.hook("PreToolUse", prompt)
+		p.write("a.txt", "edited")
+		p.hook("Stop", prompt)
+		p.git("checkout", "-q", ".")
+
+		var changes Changes
+		if err := json.Unmarshal(p.command("changes", p.root), &changes); err != nil {
+			t.Fatal(err)
+		}
+		seen = append(seen, changes.LastPrompt)
+	}
+	if seen[0] == seen[1] {
+		t.Error("the second prompt looks the same as the first")
+	}
+}
+
+// Keeps changes cleared if the prompt makes no more of them.
+func TestClearDuringPrompt(t *testing.T) {
+	p := newTestProject(t)
+	p.hook("PreToolUse", "1")
+	p.write("a.txt", "edited")
+	p.command("clear", p.root)
+	p.hook("Stop", "1")
+	p.expectShown([]string{"changes", p.root})
+}
+
 // Covers prompts that only run commands or read files.
 func TestPromptWithoutChangesLeavesNoDiff(t *testing.T) {
 	p := newTestProject(t)

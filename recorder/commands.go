@@ -15,7 +15,7 @@ type Changes struct {
 	StoreDir   string        `json:"storeDir"`
 	Since      TreeID        `json:"since"`
 	Files      []ChangedFile `json:"files"`
-	LastPrompt TreeID        `json:"lastPrompt"` // differs each time a prompt finishes with changes
+	LastPrompt string        `json:"lastPrompt"` // differs each time a prompt finishes with changes
 	Prompts    int           `json:"prompts"`    // how many finished prompts can be shown
 }
 
@@ -89,7 +89,7 @@ func (c Commands) printChanges(since func(State) TreeID) error {
 		Prompts:  len(state.Finished),
 	}
 	if last, exists := state.lastFinished(); exists {
-		changes.LastPrompt = last.After
+		changes.LastPrompt = last.ID + string(last.After)
 	}
 
 	if changes.Since != "" {

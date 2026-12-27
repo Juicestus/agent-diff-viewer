@@ -16,7 +16,7 @@
     "changes",
     "review"
   ],
-  "version": "0.2.1",
+  "version": "0.2.2",
   "publisher": "jlanguell",
   "private": true,
   "engines": {
@@ -235,7 +235,8 @@
     "build:recorder": "cd recorder && go build -o ../bin/recorder .",
     "test": "cd recorder && go test .",
     "package": "./scripts/package.sh",
-    "release": "./scripts/release.sh"
+    "release": "./scripts/release.sh",
+    "install-latest": "./scripts/install-latest.sh"
   },
   "devDependencies": {
     "@types/node": "^20.19.43",

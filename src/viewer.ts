@@ -85,7 +85,7 @@ export class Viewer {
     }
 
     private get viewName(): ViewName {
-        return this.settings.get("view", "overview");
+        return this.settings.get("view", "file");
     }
 
     private get view(): View {

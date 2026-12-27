@@ -5,16 +5,20 @@ const OPENING_MS = 500;
 
 // Tracks where the user is working, so the diff doesn't get in the way
 export class Activity {
-    private lastInput = 0;
+    private readonly stoppedEditing = new vscode.EventEmitter<void>();
+    readonly onDidStopEditing = this.stoppedEditing.event;
+    private editingTimer?: NodeJS.Timeout;
     private ignoreUntil = 0;
     private agentTerminal?: vscode.Terminal;
 
     register(): vscode.Disposable {
         return vscode.Disposable.from(
+            this.stoppedEditing,
+            { dispose: () => clearTimeout(this.editingTimer) },
             vscode.window.onDidChangeTextEditorSelection((event) => {
                 // Ignores the cursor moving because the agent edited the file
                 if (event.kind === undefined || Date.now() < this.ignoreUntil) return;
-                this.lastInput = Date.now();
+                this.startEditing();
             }),
             vscode.window.onDidStartTerminalShellExecution(({ terminal, execution }) => {
                 if (/\bclaude\b/.test(execution.commandLine.value)) this.agentTerminal = terminal;
@@ -26,7 +30,7 @@ export class Activity {
     }
 
     get isEditing(): boolean {
-        return Date.now() - this.lastInput < BUSY_MS;
+        return this.editingTimer !== undefined;
     }
 
     // Prevents letters typed to the agent from landing in the code
@@ -46,6 +50,14 @@ export class Activity {
 
     returnToAgent(): void {
         if (this.isAgentTerminalActive) this.agentTerminal?.show();
+    }
+
+    private startEditing(): void {
+        clearTimeout(this.editingTimer);
+        this.editingTimer = setTimeout(() => {
+            this.editingTimer = undefined;
+            this.stoppedEditing.fire();
+        }, BUSY_MS);
     }
 
     private get isAgentTerminalActive(): boolean {

@@ -24,7 +24,7 @@ Keep this file short and current. `README.md` covers what users see.
 ## Behavior to keep
 
 - **Hidden** means the viewer stays closed but still records. **Off** means the project isn't recorded. Closing the tab or clearing isn't hiding, so the next prompt opens the viewer again.
-- Opening must not interrupt the user. "New changes" shows instead if they used a file in the last 5 seconds, or if the overview is next and Claude is in the active terminal.
+- Opening must not interrupt the user. "New changes" shows instead if they used a file in the last 5 seconds, and the viewer opens once they stop. It also shows if the overview is next and Claude is in the active terminal, but then the viewer stays closed.
 - Switching views keeps the file and place. Leaving file by file brings back the previous sidebar.
 
 ## VS Code limits
@@ -38,7 +38,7 @@ Keep this file short and current. `README.md` covers what users see.
 
 - `npm run build`, `npm test`, and `npm run package` for one file per platform in `dist`.
 - `F5` opens `~/Projects/agent-test-edits` with the extension loaded. It shares the installed recorder and data, so it affects real projects too.
-- To release: `npm version <version> --no-git-tag-version`, commit, push, then `npm run release`. The script never commits.
+- To release: `npm version <version> --no-git-tag-version`, commit, push, then `npm run release`. The script never commits. `npm run install-latest` installs the newest release.
 
 ## Later
 
