@@ -36,13 +36,12 @@ Keep this file short and current. `README.md` covers what users see.
 
 ## Development
 
-- `npm run build`, `npm test`, and `npm run package` for one file per platform in `dist`.
+- `npm run build`, `npm test`, and `npm run package` for one file per platform in `dist`. Packaging needs Node 22 (`nvm use`).
 - `F5` opens `~/Projects/agent-test-edits` with the extension loaded. It shares the installed recorder and data, so it affects real projects too.
-- To release: `npm version <version> --no-git-tag-version`, commit, push, then `npm run release`. The script never commits. `npm run install-latest` installs the newest release.
+- To release: `npm version <version> --no-git-tag-version`, commit, push, then `npm run release`, which publishes on GitHub and the VS Code store. The script never commits. `npm run install-latest` installs the newest release.
 
 ## Later
 
-- Publish to the VS Code store
 - Delete leftover data for projects that aren't used anymore
 - Forget prompts that never finished because Claude Code was closed
 - Mark one file as reviewed, with `Option+8`

@@ -16,7 +16,7 @@
     "changes",
     "review"
   ],
-  "version": "0.2.2",
+  "version": "0.2.3",
   "publisher": "jlanguell",
   "private": true,
   "engines": {
@@ -241,7 +241,7 @@
   "devDependencies": {
     "@types/node": "^20.19.43",
     "@types/vscode": "^1.100.0",
-    "@vscode/vsce": "^3.9.2",
+    "@vscode/vsce": "^4.1.1",
     "typescript": "^5.9.3"
   },
   "repository": {
