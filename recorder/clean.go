@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -11,6 +12,8 @@ import (
 const (
 	cleanInterval = 24 * time.Hour
 	cleanMinAge   = time.Hour // leaves snapshots that are still being taken
+	maxRunning    = 24 * time.Hour
+	maxUnused     = 60 * 24 * time.Hour
 )
 
 // Deletes stored files that none of the given snapshots use
@@ -36,6 +39,23 @@ func (s Snapshots) Clean(keep []TreeID, minAge time.Duration) error {
 		}
 		return os.Remove(path)
 	})
+}
+
+// Deletes the data of projects that haven't recorded anything for a long time
+func deleteUnused(home string) error {
+	paths, err := filepath.Glob(filepath.Join(home, "*", "state.json"))
+	if err != nil {
+		return err
+	}
+
+	var problems []error
+	for _, path := range paths {
+		store := Store{filepath.Dir(path)}
+		if store.isUnused() {
+			problems = append(problems, store.deleteData())
+		}
+	}
+	return errors.Join(problems...)
 }
 
 // Finds the ids of every file and folder in the snapshots

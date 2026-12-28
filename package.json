@@ -1,7 +1,7 @@
 {
   "name": "agent-diff-viewer",
   "displayName": "Agent Diff Viewer",
-  "description": "See everything Claude Code changed since you last looked, as one diff",
+  "description": "An extension that makes it easy to track your agent's changes.",
   "icon": "media/icon.png",
   "categories": [
     "AI",
@@ -16,7 +16,7 @@
     "changes",
     "review"
   ],
-  "version": "0.2.3",
+  "version": "0.2.4",
   "publisher": "jlanguell",
   "private": true,
   "engines": {
@@ -51,6 +51,18 @@
         "title": "See Last N Prompts",
         "category": "Agent Diff",
         "enablement": "workspaceFolderCount > 0"
+      },
+      {
+        "command": "agentDiff.nextFile",
+        "title": "Next File",
+        "category": "Agent Diff",
+        "enablement": "agentDiff.isViewerActive"
+      },
+      {
+        "command": "agentDiff.previousFile",
+        "title": "Previous File",
+        "category": "Agent Diff",
+        "enablement": "agentDiff.isViewerActive"
       },
       {
         "command": "agentDiff.clear",
@@ -194,6 +206,16 @@
         "command": "agentDiff.switchScope",
         "key": "alt+'",
         "mac": "alt+'"
+      },
+      {
+        "command": "agentDiff.nextFile",
+        "key": "alt+]",
+        "when": "agentDiff.isViewerActive && !inlineSuggestionVisible"
+      },
+      {
+        "command": "agentDiff.previousFile",
+        "key": "alt+[",
+        "when": "agentDiff.isViewerActive && !inlineSuggestionVisible"
       },
       {
         "command": "agentDiff.clear",

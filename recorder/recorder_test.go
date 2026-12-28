@@ -497,6 +497,69 @@ func TestClean(t *testing.T) {
 	}
 }
 
+func TestForgetsUnfinishedPrompts(t *testing.T) {
+	p := newTestProject(t)
+	p.hookIn("closed", "PreToolUse", "1")
+	p.hookIn("open", "PreToolUse", "2")
+	_, snapshots := p.load()
+	store := Store{filepath.Dir(snapshots.objects)}
+	err := store.Update(func(state *State) error {
+		prompt := state.Running["closed"]
+		prompt.Started = time.Now().Add(-2 * maxRunning)
+		state.Running["closed"] = prompt
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	p.write("a.txt", "edited")
+	p.hookIn("other", "PreToolUse", "3")
+	p.write("b.txt", "edited")
+	p.hookIn("other", "Stop", "3")
+
+	state, _ := p.load()
+	if _, running := state.Running["closed"]; running {
+		t.Error("kept a prompt that never finished")
+	}
+	if _, running := state.Running["open"]; !running {
+		t.Error("forgot a recent prompt")
+	}
+	p.expectShown([]string{"changes", p.root}, "M a.txt", "M b.txt")
+}
+
+// Deletes only old data, and records the project again if it's used later.
+func TestDeletesUnusedProjects(t *testing.T) {
+	p := newTestProject(t)
+	unused, recent := newTestProject(t), newTestProject(t)
+	unused.home, recent.home = p.home, p.home
+	for _, project := range []testProject{unused, recent} {
+		project.hook("PreToolUse", "1")
+		project.write("a.txt", "edited")
+		project.hook("Stop", "1")
+	}
+	_, snapshots := unused.load()
+	old := time.Now().Add(-2 * maxUnused)
+	if err := os.Chtimes(filepath.Join(filepath.Dir(snapshots.objects), "state.json"), old, old); err != nil {
+		t.Fatal(err)
+	}
+
+	// Cleans every project, since this one never did
+	p.hook("PreToolUse", "1")
+	p.hook("Stop", "1")
+
+	if files := unused.stored(snapshots); len(files) > 0 {
+		t.Errorf("kept %d old files", len(files))
+	}
+	unused.expectShown([]string{"changes", unused.root})
+	recent.expectShown([]string{"changes", recent.root}, "M a.txt")
+
+	unused.hook("PreToolUse", "2")
+	unused.write("b.txt", "edited")
+	unused.hook("Stop", "2")
+	unused.expectShown([]string{"changes", unused.root}, "M b.txt")
+}
+
 func (p testProject) stored(snapshots Snapshots) []string {
 	p.Helper()
 	files, err := filepath.Glob(filepath.Join(snapshots.objects, "??", "*"))

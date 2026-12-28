@@ -76,6 +76,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         reviewCommand("showLastPrompts", () => reviewer.showLastPrompts()),
         reviewCommand("show", () => reviewer.show()),
         reviewCommand("openFile", (file: ChangedFile) => reviewer.openFile(file)),
+        reviewCommand("nextFile", () => reviewer.showNeighbor(1)),
+        reviewCommand("previousFile", () => reviewer.showNeighbor(-1)),
         reviewCommand("clear", () => reviewer.clear()),
         reviewCommand("undoClear", () => reviewer.undoClear()),
         reviewCommand("toggleMessages", () => status.toggleMessages()),

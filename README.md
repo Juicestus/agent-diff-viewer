@@ -25,8 +25,10 @@ Switch between views using **`Ctrl+'`/`Cmd+'`**, or **Agent Diff: Toggle Diff Vi
 
 | File By File | Overview |
 | --- | --- | 
-| Shows full diffs for each file (like source control) | Shows all edits in a condensed diff view |
+| Shows full diffs for each file (like source control). | Shows all edits in a condensed diff view |
 | <img width="400px" src="imgs/file-by-file.png"></img> | <img width="400px" src="imgs/overview.png"></img> |
+
+You can go to the next and prev. file using **`Alt+]`/`Opt+]`** and **`Alt+[`/`Opt+[`**. 
 
 ## Clearing
 
@@ -49,4 +51,4 @@ You can toggle with **`Ctrl+Shift+'`/`Cmd+Shift+'`**, or use this button:
 
 ---
 
-Inspired by [Turn Diff](https://github.com/ZhenyaUsenko/vscode-claude-turn-diff) and [Redline](https://marketplace.visualstudio.com/items?itemName=grabowskmr.redline-for-claude-code).
+I took some inspiration from [Turn Diff](https://github.com/ZhenyaUsenko/vscode-claude-turn-diff) and [Redline](https://marketplace.visualstudio.com/items?itemName=grabowskmr.redline-for-claude-code).

@@ -26,7 +26,10 @@ export class Viewer {
     ) {}
 
     register(): vscode.Disposable {
+        this.updateShortcuts();
         return vscode.Disposable.from(
+            vscode.window.tabGroups.onDidChangeTabs(() => this.updateShortcuts()),
+            vscode.window.tabGroups.onDidChangeTabGroups(() => this.updateShortcuts()),
             vscode.window.onDidChangeTextEditorVisibleRanges(({ textEditor, visibleRanges }) => {
                 if (visibleRanges.length > 0) this.remember(textEditor, visibleRanges[0].start.line);
             }),
@@ -68,6 +71,15 @@ export class Viewer {
         if (!this.isOverview) await this.list.select(current.path, options.sidebar);
     }
 
+    // Goes around to the other end of the list
+    async showNeighbor(changes: Changes, step: 1 | -1): Promise<void> {
+        const { files } = changes;
+        const current = files.findIndex((file) => file.path === this.place?.path);
+        const next = current < 0 ? 0 : (current + step + files.length) % files.length;
+        this.place = { path: files[next].path };
+        await this.show(changes);
+    }
+
     async showFile(changes: Changes, file: ChangedFile): Promise<void> {
         await this.settings.update("view", "file");
         this.place = { path: file.path };
@@ -94,6 +106,12 @@ export class Viewer {
 
     private get allTabs(): vscode.Tab[] {
         return [...this.views.overview.tabs, ...this.views.file.tabs];
+    }
+
+    // Prevents the file shortcuts from working anywhere else
+    private updateShortcuts(): void {
+        const isActive = this.allTabs.some((tab) => tab.isActive && tab.group.isActive);
+        void vscode.commands.executeCommand("setContext", "agentDiff.isViewerActive", isActive);
     }
 
     private isShowing(tab: vscode.Tab): boolean {

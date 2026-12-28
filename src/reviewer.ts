@@ -93,6 +93,15 @@ export class Reviewer {
         await this.refresh();
     }
 
+    async showNeighbor(step: 1 | -1): Promise<void> {
+        if (!this.viewer.isOpen) return;
+
+        const changes = await this.load();
+        if (changes.files.length === 0) return this.hide();
+        await this.activity.whileOpening(() => this.viewer.showNeighbor(changes, step));
+        await this.refresh();
+    }
+
     async clear(): Promise<void> {
         await this.recorder.clear();
         this.promptCount = undefined;

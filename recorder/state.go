@@ -1,6 +1,7 @@
 package main
 
 import (
+	"maps"
 	"slices"
 	"time"
 )
@@ -90,6 +91,13 @@ func (s *State) finishPrompt(session string, tree TreeID) {
 	} else if len(s.Running) == 0 {
 		s.Baseline = "" // nothing to review
 	}
+}
+
+// Drops prompts that never ended, such as when Claude Code was closed
+func (s *State) forgetUnfinished() {
+	maps.DeleteFunc(s.Running, func(_ string, prompt RunningPrompt) bool {
+		return time.Since(prompt.Started) > maxRunning
+	})
 }
 
 // Replaces the earlier entry of a continued prompt, and drops the oldest ones

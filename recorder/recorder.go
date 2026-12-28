@@ -1,6 +1,8 @@
 package main
 
 import (
+	"errors"
+	"path/filepath"
 	"slices"
 	"time"
 )
@@ -75,10 +77,12 @@ func (r Recorder) clean() error {
 	if err != nil {
 		return err
 	}
-	return r.store.Update(func(state *State) error {
+	err = r.store.Update(func(state *State) error {
 		state.Cleaned = time.Now()
+		state.forgetUnfinished()
 		return snapshots.Clean(state.snapshots(), cleanMinAge)
 	})
+	return errors.Join(err, deleteUnused(filepath.Dir(r.store.dir)))
 }
 
 func (r Recorder) takeSnapshot() (TreeID, error) {

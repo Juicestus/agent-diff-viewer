@@ -18,14 +18,14 @@ Keep this file short and current. `README.md` covers what users see.
 - `~/.agent-diff-viewer/config.json` lists the projects to record. Each project's snapshots are in their own folder next to it.
 - A snapshot is taken before the first possible write in a prompt, and another when it finishes, fails or is interrupted. A prompt with background agents ends when they finish.
 - The diff compares the first snapshot since the last clear with the real files, so it's live, editable and includes the user's own edits.
-- The last 20 prompts that changed files are remembered, even after a clear. Once a day, snapshots that can't be shown anymore are deleted.
+- The last 20 prompts that changed files are remembered, even after a clear. Once a day, the recorder deletes snapshots that can't be shown anymore, prompts that never finished, and data for projects that haven't been recorded in 60 days.
 - The recorder must never block the agent. Hook errors go to `~/.agent-diff-viewer/error.log`.
 
 ## Behavior to keep
 
 - **Hidden** means the viewer stays closed but still records. **Off** means the project isn't recorded. Closing the tab or clearing isn't hiding, so the next prompt opens the viewer again.
 - Opening must not interrupt the user. "New changes" shows instead if they used a file in the last 5 seconds, and the viewer opens once they stop. It also shows if the overview is next and Claude is in the active terminal, but then the viewer stays closed.
-- Switching views keeps the file and place. Leaving file by file brings back the previous sidebar.
+- Switching views keeps the file and place. Leaving file by file brings back the previous sidebar. The next and previous file shortcuts work in both views, or they would type characters into the code. Elsewhere they still type.
 
 ## VS Code limits
 
@@ -42,8 +42,6 @@ Keep this file short and current. `README.md` covers what users see.
 
 ## Later
 
-- Delete leftover data for projects that aren't used anymore
-- Forget prompts that never finished because Claude Code was closed
 - Mark one file as reviewed, with `Option+8`
 - Tell the agent when the user edits its changes
 - Other agents, and folders without git
